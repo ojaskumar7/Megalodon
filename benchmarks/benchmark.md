@@ -26,8 +26,8 @@ The public endpoint could not be resolved in the implementation environment. A C
 The deterministic fixture contains 6,000,000 rows, 77 groups, and 59,406 blank fares. It occupies 259,830,414 bytes. The verifier stores fares as integer cents in SQLite and independently computes every group total. The three runs at each worker count all passed.
 
 ```bash
-python -m benchmarks.fixture /tmp/megladon-6m.csv --rows 6000000
-python -m benchmarks.run /tmp/megladon-6m.csv --fixture --repeats 3
+python -m benchmarks.fixture /tmp/megalodon-6m.csv --rows 6000000
+python -m benchmarks.run /tmp/megalodon-6m.csv --fixture --repeats 3
 ```
 
 | Workers | Median elapsed | Elapsed range | Median rows/s | Highest sampled process-tree RSS |

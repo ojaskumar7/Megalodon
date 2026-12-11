@@ -6,7 +6,7 @@ services:
       - "127.0.0.1:8000:8000"
     volumes:
       - runtime:/app/runtime
-      - ./megladon.toml:/app/megladon.toml:ro
+      - ./megalodon.toml:/app/megalodon.toml:ro
 
 volumes:
   runtime:

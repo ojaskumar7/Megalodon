@@ -1,6 +1,6 @@
-# Megladon
+# Megalodon
 
-Megladon runs parallel batch jobs on CSV data through a dashboard and REST API. Upload a file once and reuse it across jobs. With a trip export, for example, you can total fares by pickup area, extract trips that meet several conditions, or check how many fare values are missing before using the totals in a report.
+Megalodon runs parallel batch jobs on CSV data through a dashboard and REST API. Upload a file once and reuse it across jobs. With a trip export, for example, you can total fares by pickup area, extract trips that meet several conditions, or check how many fare values are missing before using the totals in a report.
 
 ## Quick start
 
@@ -30,7 +30,7 @@ On Linux, WSL, or macOS with Python 3.11 or newer, start the same application fr
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
-python -m uvicorn megladon.api:app --host 127.0.0.1 --port 8000
+python -m uvicorn megalodon.api:app --host 127.0.0.1 --port 8000
 ```
 
 ## Try a job through the API
@@ -98,7 +98,7 @@ On a synthetic CSV with 6 million rows and 77 groups, median aggregation time fe
 
 ## Configuration
 
-Edit `megladon.toml` and restart the service to apply changes. Size settings use bytes.
+Edit `megalodon.toml` and restart the service to apply changes. Size settings use bytes.
 
 | Setting | Default | Purpose |
 |---|---:|---|
@@ -106,7 +106,7 @@ Edit `megladon.toml` and restart the service to apply changes. Size settings use
 | `storage_directory` | `runtime` | Location of the job catalog, datasets, scratch files, and results |
 | `max_upload_bytes` | 5 GB | Maximum size of one uploaded CSV |
 | `persistent_file_bytes` | 500 MB | Files up to this size stay available across sessions |
-| `disk_budget_bytes` | 20 GB | Combined storage budget for Megladon |
+| `disk_budget_bytes` | 20 GB | Combined storage budget for Megalodon |
 | `free_reserve_bytes` | 10 GB | Free space to preserve on the storage filesystem |
 
 Compose mounts the configuration read-only. After editing it on the host, run `docker compose up -d --force-recreate`. If you change `storage_directory`, update the volume target in `compose.yaml` to match. On Docker Desktop, the free-space check uses the filesystem in Docker's Linux VM.

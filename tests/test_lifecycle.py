@@ -7,9 +7,9 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
-from megladon.api import create_app
-from megladon.config import Settings
-from megladon.engine import run_chunk
+from megalodon.api import create_app
+from megalodon.config import Settings
+from megalodon.engine import run_chunk
 from tests.test_api import submit, upload, wait
 
 
@@ -33,13 +33,13 @@ class Recovery(unittest.TestCase):
             TestClient(create_app(Settings(Path(tmp), free_reserve_bytes=0))) as client,
         ):
             data = upload(client, "g,n\nX,2\nX,2\n")
-            with patch("megladon.engine.run_chunk", crash_once):
+            with patch("megalodon.engine.run_chunk", crash_once):
                 job = submit(client, data, self.spec)
                 self.assertEqual(wait(client, job)["status"], "completed")
                 self.assertEqual(
                     client.get(f"/api/jobs/{job}/preview").json()["rows"], [["X", "4"]]
                 )
-            with patch("megladon.engine.run_chunk", crash_always):
+            with patch("megalodon.engine.run_chunk", crash_always):
                 job = submit(client, data, self.spec)
                 failed = wait(client, job)
                 self.assertEqual(failed["status"], "failed")
@@ -47,7 +47,7 @@ class Recovery(unittest.TestCase):
             self.assertEqual(list((Path(tmp) / "scratch").iterdir()), [])
 
     def test_end_session_pins_queued_inputs(self):
-        from megladon.engine import execute
+        from megalodon.engine import execute
 
         entered, release = Event(), Event()
 
@@ -61,7 +61,7 @@ class Recovery(unittest.TestCase):
             settings = Settings(Path(tmp), persistent_file_bytes=2, free_reserve_bytes=0)
             with (
                 TestClient(create_app(settings)) as client,
-                patch("megladon.service.execute", paused),
+                patch("megalodon.service.execute", paused),
             ):
                 data = upload(client, "g,n\na,1\n")
                 first = submit(client, data, self.spec)

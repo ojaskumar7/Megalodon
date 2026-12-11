@@ -8,10 +8,10 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
-from megladon.api import create_app
-from megladon.config import Settings
-from megladon.csvio import chunks
-from megladon.engine import execute
+from megalodon.api import create_app
+from megalodon.config import Settings
+from megalodon.csvio import chunks
+from megalodon.engine import execute
 
 
 class BoundedProcessing(unittest.TestCase):
@@ -25,7 +25,7 @@ class BoundedProcessing(unittest.TestCase):
             settings = Settings(root, workers=2, free_reserve_bytes=0)
             work = root / "scratch"
             work.mkdir()
-            with patch("megladon.engine.chunks", partial(chunks, chunk_bytes=1024)):
+            with patch("megalodon.engine.chunks", partial(chunks, chunk_bytes=1024)):
                 execute(
                     source,
                     ["group", "value"],

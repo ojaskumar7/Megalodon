@@ -6,9 +6,9 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
-from megladon.api import create_app
-from megladon.config import Settings
-from megladon.csvio import chunks
+from megalodon.api import create_app
+from megalodon.config import Settings
+from megalodon.csvio import chunks
 from tests.test_api import submit, upload, wait
 from tests.test_lifecycle import crash_once
 
@@ -28,8 +28,8 @@ class Tasks(unittest.TestCase):
                 ],
             }
             with (
-                patch("megladon.engine.chunks", partial(chunks, chunk_bytes=8)),
-                patch("megladon.engine.run_chunk", crash_once),
+                patch("megalodon.engine.chunks", partial(chunks, chunk_bytes=8)),
+                patch("megalodon.engine.run_chunk", crash_once),
             ):
                 job = submit(client, data, spec)
                 result = wait(client, job)
@@ -38,7 +38,7 @@ class Tasks(unittest.TestCase):
                     client.get(f"/api/jobs/{job}/preview").json()["rows"],
                     [["A", "0.3"], ["A", "1.7"]],
                 )
-            with patch("megladon.engine.chunks", partial(chunks, chunk_bytes=8)):
+            with patch("megalodon.engine.chunks", partial(chunks, chunk_bytes=8)):
                 job = submit(client, data, {"task": "profile", "numeric_columns": ["n"]})
                 self.assertEqual(wait(client, job)["status"], "completed")
                 profile = client.get(f"/api/jobs/{job}/preview").json()["rows"]

@@ -1,6 +1,6 @@
-# Megladon project and architecture guide
+# Megalodon project and architecture guide
 
-Megladon processes CSV files in background jobs. A user uploads a dataset once, then selects columns to sum by group, filter by conditions, or profile for data quality. Each job produces a CSV, a preview of its first 100 result rows, and metrics that include rows processed, rows skipped, worker count, and elapsed time. The Chicago taxi data is a benchmark input. The tasks work with the column names in the user's own file.
+Megalodon processes CSV files in background jobs. A user uploads a dataset once, then selects columns to sum by group, filter by conditions, or profile for data quality. Each job produces a CSV, a preview of its first 100 result rows, and metrics that include rows processed, rows skipped, worker count, and elapsed time. The Chicago taxi data is a benchmark input. The tasks work with the column names in the user's own file.
 
 For installation and a first submission, see the [README](../README.md). The running service exposes its API reference at `/docs`.
 
@@ -62,7 +62,7 @@ The **SQLite catalog** stores dataset IDs, headers, task specifications, job sta
 | `results/<job-id>.csv` | Published result. A download acquires a temporary hard link under `scratch/`, so expiry during transfer cannot truncate that download. |
 | `.service.lock` and `.quota.lock` | Coordinate service ownership and serialize disk-budget checks with writes across processes. |
 
-The defaults allow uploads up to **5 GB**, retain files up to **500 MB** across sessions, cap total usage at **20 GB**, and reserve **10 GB** of free space on the storage filesystem. Input, intermediate files, and output can occupy space simultaneously. Before flushing, writers check both available budgets under a file lock and leave space for SQLite rollback transactions. Checking at write time also covers a filter whose output grows almost as large as its input. [Configuration](../megladon.toml)
+The defaults allow uploads up to **5 GB**, retain files up to **500 MB** across sessions, cap total usage at **20 GB**, and reserve **10 GB** of free space on the storage filesystem. Input, intermediate files, and output can occupy space simultaneously. Before flushing, writers check both available budgets under a file lock and leave space for SQLite rollback transactions. Checking at write time also covers a filter whose output grows almost as large as its input. [Configuration](../megalodon.toml)
 
 | Event | Behavior |
 |---|---|
@@ -77,23 +77,23 @@ Worker retries and service restarts deliberately have different guarantees. Whil
 
 ### Application
 
-The [megladon](../megladon/) package contains the service. Follow these modules in order to trace a submission from HTTP request to result publication.
+The [megalodon](../megalodon/) package contains the service. Follow these modules in order to trace a submission from HTTP request to result publication.
 
 | Files | Responsibility |
 |---|---|
-| [api.py](../megladon/api.py) | FastAPI entry point, service lifespan, host and origin checks, uploads, submission, status, previews, downloads, and static dashboard routes. |
-| [config.py](../megladon/config.py) | Loads and validates TOML settings at startup. Relative storage paths resolve against the configuration file. |
-| [service.py](../megladon/service.py) | Registers datasets, queues jobs, drives state transitions, and records worker progress and final metrics. |
-| [catalog.py](../megladon/catalog.py) | Owns the SQLite schema, connections, transactions, and decoding of stored metadata. |
-| [csvio.py](../megladon/csvio.py) | Reads headers and complete records, checks their size and width, and locates chunk boundaries. |
-| [engine.py](../megladon/engine.py) | Assigns byte ranges, bounds outstanding work by the worker count, collects progress, and calls the task's final assembly function. |
-| [workers.py](../megladon/workers.py) | Owns spawned worker processes, separate attempt paths, publication of successful chunks, and the retry limit. |
-| [storage.py](../megladon/storage.py) | Implements filesystem locks, disk accounting, and quota-aware output streams shared by uploads and workers. |
-| [lifecycle.py](../megladon/lifecycle.py) | Owns file retention, session expiration, protection of active inputs, and startup cleanup. |
+| [api.py](../megalodon/api.py) | FastAPI entry point, service lifespan, host and origin checks, uploads, submission, status, previews, downloads, and static dashboard routes. |
+| [config.py](../megalodon/config.py) | Loads and validates TOML settings at startup. Relative storage paths resolve against the configuration file. |
+| [service.py](../megalodon/service.py) | Registers datasets, queues jobs, drives state transitions, and records worker progress and final metrics. |
+| [catalog.py](../megalodon/catalog.py) | Owns the SQLite schema, connections, transactions, and decoding of stored metadata. |
+| [csvio.py](../megalodon/csvio.py) | Reads headers and complete records, checks their size and width, and locates chunk boundaries. |
+| [engine.py](../megalodon/engine.py) | Assigns byte ranges, bounds outstanding work by the worker count, collects progress, and calls the task's final assembly function. |
+| [workers.py](../megalodon/workers.py) | Owns spawned worker processes, separate attempt paths, publication of successful chunks, and the retry limit. |
+| [storage.py](../megalodon/storage.py) | Implements filesystem locks, disk accounting, and quota-aware output streams shared by uploads and workers. |
+| [lifecycle.py](../megalodon/lifecycle.py) | Owns file retention, session expiration, protection of active inputs, and startup cleanup. |
 
-The [tasks](../megladon/tasks/) directory groups each algorithm with its final assembly step. The [task registry](../megladon/tasks/__init__.py) validates submissions and supplies the engine with those two functions. The implementations are [aggregation.py](../megladon/tasks/aggregation.py), [filtering.py](../megladon/tasks/filtering.py), and [profiling.py](../megladon/tasks/profiling.py). Shared numeric interpretation lives in [numeric.py](../megladon/tasks/numeric.py).
+The [tasks](../megalodon/tasks/) directory groups each algorithm with its final assembly step. The [task registry](../megalodon/tasks/__init__.py) validates submissions and supplies the engine with those two functions. The implementations are [aggregation.py](../megalodon/tasks/aggregation.py), [filtering.py](../megalodon/tasks/filtering.py), and [profiling.py](../megalodon/tasks/profiling.py). Shared numeric interpretation lives in [numeric.py](../megalodon/tasks/numeric.py).
 
-The [static](../megladon/static/) directory contains the dashboard. FastAPI serves it on the API's origin, so the browser and command-line clients use the same job operations. [index.html](../megladon/static/index.html) and [style.css](../megladon/static/style.css) define the workspace. [dashboard.js](../megladon/static/dashboard.js) handles uploads, polling, metrics, and previews. [task-form.js](../megladon/static/task-form.js) builds task-specific controls and request specifications. [dom.js](../megladon/static/dom.js) contains the shared element and form helpers.
+The [static](../megalodon/static/) directory contains the dashboard. FastAPI serves it on the API's origin, so the browser and command-line clients use the same job operations. [index.html](../megalodon/static/index.html) and [style.css](../megalodon/static/style.css) define the workspace. [dashboard.js](../megalodon/static/dashboard.js) handles uploads, polling, metrics, and previews. [task-form.js](../megalodon/static/task-form.js) builds task-specific controls and request specifications. [dom.js](../megalodon/static/dom.js) contains the shared element and form helpers.
 
 ### Tests and benchmarks
 
@@ -106,7 +106,7 @@ The [static](../megladon/static/) directory contains the dashboard. FastAPI serv
 
 | Files | Purpose and design choice |
 |---|---|
-| [megladon.toml](../megladon.toml) | Keeps worker count and storage policy in one reviewable file. The dashboard submits tasks using those settings. |
+| [megalodon.toml](../megalodon.toml) | Keeps worker count and storage policy in one reviewable file. The dashboard submits tasks using those settings. |
 | [requirements.txt](../requirements.txt) and [requirements-dev.txt](../requirements-dev.txt) | Separate the web runtime dependencies from the HTTP client used in tests. |
 | [Dockerfile](../Dockerfile) and [compose.yaml](../compose.yaml) | Package the API, dashboard, and workers together because they share file paths, locks, and a catalog. The image uses a non-root user. Compose publishes the dashboard on host loopback, mounts configuration read-only, and keeps runtime data in a named volume across container recreation. |
 | [.gitignore](../.gitignore) and [.dockerignore](../.dockerignore) | Keep generated files and runtime data out of version control and restrict the Docker build context to application inputs. |

@@ -14,7 +14,7 @@ class Settings:
     free_reserve_bytes: int = 10_000_000_000
 
     @classmethod
-    def load(cls, path: Path = Path("megladon.toml")):
+    def load(cls, path: Path = Path("megalodon.toml")):
         with path.open("rb") as source:
             values = tomllib.load(source)
         values["storage_directory"] = (path.parent / values["storage_directory"]).resolve()

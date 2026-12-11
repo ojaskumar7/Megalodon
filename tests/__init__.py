@@ -1,1 +1,1 @@
-"""Megladon acceptance checks."""
+"""Megalodon acceptance checks."""

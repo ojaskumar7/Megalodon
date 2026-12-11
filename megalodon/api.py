@@ -40,7 +40,7 @@ def create_app(settings=None):
             finally:
                 service.close()
 
-    app = FastAPI(title="Megladon", lifespan=lifespan)
+    app = FastAPI(title="Megalodon", lifespan=lifespan)
     app.add_middleware(
         TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1", "[::1]", "testserver"]
     )

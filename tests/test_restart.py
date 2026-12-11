@@ -5,9 +5,9 @@ from uuid import uuid4
 
 from fastapi.testclient import TestClient
 
-from megladon.api import create_app
-from megladon.config import Settings
-from megladon.service import Service
+from megalodon.api import create_app
+from megalodon.config import Settings
+from megalodon.service import Service
 from tests.test_api import wait
 
 

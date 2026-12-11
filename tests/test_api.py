@@ -7,8 +7,8 @@ from time import monotonic, sleep
 
 from fastapi.testclient import TestClient
 
-from megladon.api import create_app
-from megladon.config import Settings
+from megalodon.api import create_app
+from megalodon.config import Settings
 
 
 def upload(client, content):

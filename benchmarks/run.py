@@ -8,9 +8,9 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from time import perf_counter
 
-from megladon.config import Settings
-from megladon.csvio import header
-from megladon.engine import execute
+from megalodon.config import Settings
+from megalodon.csvio import header
+from megalodon.engine import execute
 
 from .memory import MemorySampler
 from .reference import duckdb_totals, fixture_totals

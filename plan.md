@@ -1,8 +1,8 @@
-# Megladon implementation plan
+# Megalodon implementation plan
 
 **Status — laptop implementation delivered.** Phase checks and the synthetic benchmark are recorded in the [benchmark guide](benchmarks/benchmark.md). The Chicago dataset run and memory-limited 5 GB measurement remain open.
 
-Megladon will let one user process CSV files larger than available memory on a laptop. The user uploads a file once, selects a built-in task, and gets a downloadable result with metrics. The processing algorithms and worker lifecycle are part of the project. The Chicago taxi dataset provides a repeatable benchmark. Users can bring CSVs from any field.
+Megalodon will let one user process CSV files larger than available memory on a laptop. The user uploads a file once, selects a built-in task, and gets a downloadable result with metrics. The processing algorithms and worker lifecycle are part of the project. The Chicago taxi dataset provides a repeatable benchmark. Users can bring CSVs from any field.
 
 ## What the user can do
 
@@ -39,7 +39,7 @@ The service owns the queue and assigns bounded chunks to worker processes. The d
 | Worker count | 4 | Applies to each job. Use 1 for a baseline or try 8 on a suitable laptop. |
 | Maximum upload size | 5 GB | Accept uploads up to this size when disk space permits. Enforce the limit while streaming. |
 | Persistent file threshold | 500 MB | Save uploads and results up to this size across sessions until deleted. Larger files are temporary. |
-| Total disk budget | 20 GB | Cap combined Megladon disk use, including saved data, uploads in progress, scratch files, and results. |
+| Total disk budget | 20 GB | Cap combined Megalodon disk use, including saved data, uploads in progress, scratch files, and results. |
 | Minimum free disk space | 10 GB | Preserve this much free space on the storage volume. The tighter of the two disk constraints governs new writes. |
 
 Coordinate space reservations across simultaneous uploads and worker writes. Recheck physical free space as processing progresses because other applications can consume disk. On a limit or write failure, stop the affected operation, discard incomplete artifacts, and report the cause. A full result can approach the size of its input.
