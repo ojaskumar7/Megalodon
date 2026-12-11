@@ -6,7 +6,7 @@
   <link rel="stylesheet" href="/style.css"><script src="/dashboard.js" type="module"></script>
 </head>
 <body>
-<header><div class="brand"><span class="mark" aria-hidden="true"></span>Megladon</div><span>Processing workspace</span></header>
+<header><div class="brand"><span class="mark" aria-hidden="true"></span>Megladon</div><button id="end-session" class="secondary">End session</button></header>
 <main>
   <div class="title"><h1>Jobs</h1><a href="/docs">API reference ↗</a></div>
   <div class="layout">
@@ -17,6 +17,7 @@
       </form></section>
       <section><h2>New job</h2><form id="job-form">
         <label for="dataset">Dataset</label><select id="dataset" required></select>
+        <button type="button" id="delete-dataset" class="secondary">Delete dataset</button>
         <label for="task">Task</label><select id="task"><option value="aggregate">Grouped sum</option></select>
         <div id="options"></div><button id="submit-job">Queue job</button>
       </form></section>

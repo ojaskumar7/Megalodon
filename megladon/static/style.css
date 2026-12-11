@@ -33,3 +33,5 @@ th { background: #f2f5f2 }
 #notice { position: sticky; bottom: 1rem; background: #213c40; color: white; border-radius: 6px; padding: .65rem 1rem }
 #notice:empty { display: none }
 @media (max-width: 720px) { .layout { grid-template-columns: 1fr } header > span { font-size: .8rem } }
+.secondary { background: #e9efec; color: #23413a; font-size: .9rem }
+#details .secondary { margin-left: .5rem }

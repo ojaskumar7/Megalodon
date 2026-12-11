@@ -20,10 +20,15 @@ def exclusive(path, nonblocking=False):
 def available(settings):
     root = settings.storage_directory
     used = 0
+    seen = set()
     for path in root.rglob("*"):
         try:
             if path.is_file():
-                used += path.stat().st_size
+                stat = path.stat()
+                inode = (stat.st_dev, stat.st_ino)
+                if inode not in seen:
+                    used += stat.st_size
+                    seen.add(inode)
         except FileNotFoundError:
             continue
     return min(settings.disk_budget_bytes - used,

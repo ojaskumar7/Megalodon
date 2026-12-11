@@ -9,6 +9,7 @@ from uuid import uuid4
 from .catalog import Catalog
 from .csvio import header
 from .engine import execute
+from .lifecycle import Files
 from .tasks import validate
 
 log = logging.getLogger(__name__)
@@ -21,12 +22,12 @@ class Service:
         for directory in ("datasets", "results", "scratch"):
             (self.root / directory).mkdir(parents=True, exist_ok=True)
         self.catalog = Catalog(settings)
-        self.session = uuid4().hex
+        self.files = Files(self.root, self.catalog, settings.persistent_file_bytes)
         self.lock = threading.RLock()
         self.wake = threading.Event()
         self.stopping = threading.Event()
         self.thread = threading.Thread(target=self.schedule, name="scheduler")
-        self.catalog.write("UPDATE jobs SET status='failed', error='Service interrupted' WHERE status='running'")
+        self.files.recover()
 
     def start(self):
         self.thread.start()
@@ -36,13 +37,10 @@ class Service:
         self.wake.set()
         self.thread.join()
 
-    def path(self, directory, identifier):
-        return self.root / directory / (identifier + ".csv")
-
     def register(self, identifier, name, path, session):
         columns = header(path)
         with self.lock:
-            if self.session != session:
+            if self.files.session != session:
                 raise ValueError("Upload session has ended")
             self.catalog.write("INSERT INTO datasets(id,name,columns_json,size,session) VALUES(?,?,?,?,?)",
                                (identifier, name, json.dumps(columns), path.stat().st_size, session))
@@ -63,12 +61,13 @@ class Service:
     def submit(self, dataset_id, spec):
         with self.lock:
             dataset = self.dataset(dataset_id)
-            if not dataset["available"]:
+            if not dataset["available"] or (dataset["session"] != self.files.session
+                                            and dataset["size"] > self.settings.persistent_file_bytes):
                 raise ValueError("Dataset has expired")
             validate(spec, dataset["columns"])
             identifier = uuid4().hex
             self.catalog.write("INSERT INTO jobs(id,dataset_id,spec_json,status,session) VALUES(?,?,?,'queued',?)",
-                               (identifier, dataset_id, json.dumps(spec), self.session))
+                               (identifier, dataset_id, json.dumps(spec), self.files.session))
             self.wake.set()
             return self.job(identifier)
 
@@ -88,14 +87,14 @@ class Service:
             self.catalog.write("UPDATE jobs SET processed=?, skipped=?, elapsed=? WHERE id=?",
                                (rows, skipped, monotonic() - start, identifier))
 
-        destination = self.path("results", identifier)
+        destination = self.files.path("results", identifier)
         try:
             self.catalog.write("UPDATE jobs SET status='running' WHERE id=?", (identifier,))
             dataset = self.dataset(job["dataset_id"])
-            with TemporaryDirectory(dir=self.root / "scratch") as directory:
+            with TemporaryDirectory(prefix="job-", dir=self.root / "scratch") as directory:
                 work = Path(directory)
                 staged = work / "result.csv"
-                execute(self.path("datasets", dataset["id"]), dataset["columns"], job["spec"],
+                execute(self.files.path("datasets", dataset["id"]), dataset["columns"], job["spec"],
                         work, staged, self.settings, progress)
                 size = staged.stat().st_size
                 staged.replace(destination)
@@ -106,3 +105,6 @@ class Service:
             log.exception("Failed job %s", identifier)
             self.catalog.write("UPDATE jobs SET status='failed',error=?,elapsed=? WHERE id=?",
                                (str(error), monotonic() - start, identifier))
+        finally:
+            with self.lock:
+                self.files.clean()

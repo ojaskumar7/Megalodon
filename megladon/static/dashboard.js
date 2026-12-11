@@ -25,6 +25,7 @@ function options() {
   group.id = "group"; value.id = "value";
   if (columns.length > 1) value.selectedIndex = 1;
   byId("options").replaceChildren(labeled("Group column", group), labeled("Sum column", value));
+  byId("delete-dataset").disabled = !columns.length;
   byId("submit-job").disabled = !columns.length;
 }
 async function loadDatasets(preferred) {
@@ -35,6 +36,20 @@ async function loadDatasets(preferred) {
   if (datasets.some(d => d.id === previous)) field.value = previous;
   options();
 }
+byId("end-session").onclick = async () => {
+  if (!confirm("End this session and remove its temporary files after queued jobs finish?")) return;
+  try {
+    await api("session/end", {method: "POST"});
+    await loadDatasets(); await refresh(); notice("Session ended");
+  } catch (error) { notice(error.message); }
+};
+byId("delete-dataset").onclick = async () => {
+  if (!confirm("Delete the selected dataset?")) return;
+  try {
+    await api("datasets/" + byId("dataset").value, {method: "DELETE"});
+    await loadDatasets(); notice("Dataset deleted");
+  } catch (error) { notice(error.message); }
+};
 byId("dataset").onchange = options;
 byId("task").onchange = options;
 byId("upload-form").onsubmit = async event => {
@@ -74,6 +89,18 @@ async function details(job) {
   if (job.available) {
     const link = el("a", "Download CSV"); link.className = "download";
     link.href = "/api/jobs/" + job.id + "/result"; byId("details").append(link);
+  }
+  if (job.available) {
+    const remove = el("button", "Delete result"); remove.className = "secondary";
+    remove.onclick = async () => {
+      if (!confirm("Delete this result CSV? Job metrics will remain available.")) return;
+      try {
+        await api("jobs/" + job.id + "/result", {method: "DELETE"}); await refresh();
+      } catch (error) { notice(error.message); }
+    };
+    byId("details").append(remove);
+  } else if (job.status === "completed") {
+    byId("details").append(el("p", "Result file expired or deleted."));
   }
   if (!job.available) {
     previewed = null; byId("preview").replaceChildren();

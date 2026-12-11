@@ -1,10 +1,9 @@
 import csv
-from concurrent.futures import ProcessPoolExecutor
 from contextlib import ExitStack
 from heapq import merge
 from operator import itemgetter
-from multiprocessing import get_context
 
+from .workers import Worker
 from .csvio import chunks, records
 from .storage import text_output
 from .tasks import aggregate, merge_totals, result_header
@@ -47,18 +46,24 @@ def execute(path, columns, spec, work, destination, settings, progress):
     pending = []
     parts = []
     processed = skipped = 0
-    with ProcessPoolExecutor(settings.workers, mp_context=get_context("spawn")) as pool:
+    with ExitStack() as stack:
+        workers = [Worker() for _ in range(settings.workers)]
+        for worker in workers:
+            stack.callback(worker.close)
+
         def collect():
             nonlocal processed, skipped
-            future, count = pending.pop(0)
-            skipped += future.result()
+            finish, count = pending.pop(0)
+            skipped += finish()
             processed += count
             progress(processed, skipped)
 
         for index, bounds in enumerate(chunks(path, len(columns))):
             part = work / f"{index}.csv"
             parts.append(part)
-            pending.append((pool.submit(run_chunk, path, bounds, columns, spec, part, settings), bounds[2]))
+            worker = workers[index % len(workers)]
+            finish = worker.start(run_chunk, (path, bounds, columns, spec), part, settings)
+            pending.append((finish, bounds[2]))
             if len(pending) == settings.workers:
                 collect()
         while pending:
