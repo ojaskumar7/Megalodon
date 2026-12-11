@@ -41,7 +41,9 @@ def create_app(settings=None):
                 service.close()
 
     app = FastAPI(title="Megladon", lifespan=lifespan)
-    app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1", "[::1]", "testserver"])
+    app.add_middleware(
+        TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1", "[::1]", "testserver"]
+    )
 
     @app.middleware("http")
     async def local_requests(request, call_next):
@@ -85,9 +87,11 @@ def create_app(settings=None):
     def datasets(request: Request):
         service = request.app.state.service
         with service.lock:
-            return service.catalog.rows("""SELECT * FROM datasets WHERE available=1 AND (size<=? OR session=?)
+            return service.catalog.rows(
+                """SELECT * FROM datasets WHERE available=1 AND (size<=? OR session=?)
                                            ORDER BY rowid DESC""",
-                                        (service.settings.persistent_file_bytes, service.files.session))
+                (service.settings.persistent_file_bytes, service.files.session),
+            )
 
     @app.post("/api/session/end")
     def end_session(request: Request):
@@ -125,7 +129,10 @@ def create_app(settings=None):
 
     @app.get("/api/jobs")
     def jobs(request: Request):
-        return request.app.state.service.catalog.rows("SELECT * FROM jobs ORDER BY rowid DESC")
+        return request.app.state.service.catalog.rows(
+            "SELECT jobs.*, datasets.name AS dataset_name FROM jobs JOIN datasets "
+            "ON jobs.dataset_id=datasets.id ORDER BY jobs.rowid DESC"
+        )
 
     @app.get("/api/jobs/{identifier}")
     def status(request: Request, identifier: str):

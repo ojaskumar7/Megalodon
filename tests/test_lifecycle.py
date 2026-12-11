@@ -28,12 +28,17 @@ class Recovery(unittest.TestCase):
     spec = {"task": "aggregate", "group": "g", "value": "n"}
 
     def test_worker_crash_and_retry(self):
-        with TemporaryDirectory() as tmp, TestClient(create_app(Settings(Path(tmp), free_reserve_bytes=0))) as client:
+        with (
+            TemporaryDirectory() as tmp,
+            TestClient(create_app(Settings(Path(tmp), free_reserve_bytes=0))) as client,
+        ):
             data = upload(client, "g,n\nX,2\nX,2\n")
             with patch("megladon.engine.run_chunk", crash_once):
                 job = submit(client, data, self.spec)
                 self.assertEqual(wait(client, job)["status"], "completed")
-                self.assertEqual(client.get(f"/api/jobs/{job}/preview").json()["rows"], [["X", "4"]])
+                self.assertEqual(
+                    client.get(f"/api/jobs/{job}/preview").json()["rows"], [["X", "4"]]
+                )
             with patch("megladon.engine.run_chunk", crash_always):
                 job = submit(client, data, self.spec)
                 failed = wait(client, job)
@@ -43,7 +48,9 @@ class Recovery(unittest.TestCase):
 
     def test_end_session_pins_queued_inputs(self):
         from megladon.engine import execute
+
         entered, release = Event(), Event()
+
         def paused(*args):
             entered.set()
             if not release.wait(10):
@@ -52,7 +59,10 @@ class Recovery(unittest.TestCase):
 
         with TemporaryDirectory() as tmp:
             settings = Settings(Path(tmp), persistent_file_bytes=2, free_reserve_bytes=0)
-            with TestClient(create_app(settings)) as client, patch("megladon.service.execute", paused):
+            with (
+                TestClient(create_app(settings)) as client,
+                patch("megladon.service.execute", paused),
+            ):
                 data = upload(client, "g,n\na,1\n")
                 first = submit(client, data, self.spec)
                 self.assertTrue(entered.wait(5))

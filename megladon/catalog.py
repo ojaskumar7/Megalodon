@@ -13,7 +13,7 @@ CREATE TABLE IF NOT EXISTS jobs (
     id TEXT PRIMARY KEY, dataset_id TEXT NOT NULL REFERENCES datasets(id),
     spec_json TEXT NOT NULL, status TEXT NOT NULL, session TEXT NOT NULL,
     processed INTEGER NOT NULL DEFAULT 0, skipped INTEGER NOT NULL DEFAULT 0,
-    elapsed REAL NOT NULL DEFAULT 0, error TEXT, result_size INTEGER, available INTEGER DEFAULT 0
+    workers INTEGER, elapsed REAL NOT NULL DEFAULT 0, error TEXT, result_size INTEGER, available INTEGER DEFAULT 0
 );
 """
 
@@ -24,6 +24,8 @@ class Catalog:
         self.path = settings.storage_directory / "catalog.sqlite"
         with self.transaction(write=True) as db:
             db.executescript(SCHEMA)
+            if "workers" not in {row["name"] for row in db.execute("PRAGMA table_info(jobs)")}:
+                db.execute("ALTER TABLE jobs ADD COLUMN workers INTEGER")
 
     @contextmanager
     def transaction(self, write=False):
@@ -39,10 +41,14 @@ class Catalog:
                 page_size = db.execute("PRAGMA page_size").fetchone()[0]
                 if room < 0:
                     raise StorageFull("Insufficient space for the job catalog")
-                maximum = max(1, pages + room // page_size)
+                maximum = max(1, pages + room // (3 * page_size))
                 db.execute(f"PRAGMA max_page_count={maximum}")
                 db.execute("PRAGMA foreign_keys=ON")
                 yield db
+        except sqlite3.OperationalError as error:
+            if getattr(error, "sqlite_errorcode", None) == sqlite3.SQLITE_FULL:
+                raise StorageFull("Disk budget or free-space reserve reached") from error
+            raise
         finally:
             db.close()
 

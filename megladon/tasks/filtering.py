@@ -5,8 +5,13 @@ from shutil import copyfileobj
 from ..storage import text_output
 from .numeric import number
 
-COMPARISONS = {"gt": operator.gt, "gte": operator.ge, "lt": operator.lt, "lte": operator.le,
-               "num_eq": operator.eq}
+COMPARISONS = {
+    "gt": operator.gt,
+    "gte": operator.ge,
+    "lt": operator.lt,
+    "lte": operator.le,
+    "num_eq": operator.eq,
+}
 
 
 def conditions(spec, columns):
@@ -26,7 +31,9 @@ def conditions(spec, columns):
         target = number(value) if numeric else value
         if target is None:
             raise ValueError("Supply a finite number for numeric comparisons")
-        compiled.append((columns.index(item["column"]), numeric, COMPARISONS.get(op, operator.eq), target))
+        compiled.append(
+            (columns.index(item["column"]), numeric, COMPARISONS.get(op, operator.eq), target)
+        )
     return compiled
 
 

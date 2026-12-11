@@ -31,8 +31,10 @@ def available(settings):
                     seen.add(inode)
         except FileNotFoundError:
             continue
-    return min(settings.disk_budget_bytes - used,
-               shutil.disk_usage(root).free - settings.free_reserve_bytes)
+    return min(
+        settings.disk_budget_bytes - used,
+        shutil.disk_usage(root).free - settings.free_reserve_bytes,
+    )
 
 
 def journal_allowance(root):

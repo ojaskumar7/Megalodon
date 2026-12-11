@@ -65,12 +65,31 @@ def finish(parts, columns, spec, work, destination, settings):
     numeric = set(spec["numeric_columns"])
     with text_output(destination, settings) as output, localcontext(prec=28):
         writer = csv.writer(output)
-        writer.writerow(["column", "total_rows", "blank", "valid_numeric", "invalid_numeric", "min", "max", "average"])
+        writer.writerow(
+            [
+                "column",
+                "total_rows",
+                "blank",
+                "valid_numeric",
+                "invalid_numeric",
+                "min",
+                "max",
+                "average",
+            ]
+        )
         for column, item in zip(columns, summaries, strict=True):
             row = [column, item.rows, item.blank]
             if column in numeric:
                 average = item.total / item.valid if item.valid else None
-                row.extend([item.valid, item.rows - item.blank - item.valid, item.minimum, item.maximum, average])
+                row.extend(
+                    [
+                        item.valid,
+                        item.rows - item.blank - item.valid,
+                        item.minimum,
+                        item.maximum,
+                        average,
+                    ]
+                )
             else:
                 row.extend([None] * 5)
             writer.writerow(row)

@@ -1,6 +1,7 @@
 import {byId, el} from "./dom.js";
 import {renderTask, specification} from "./task-form.js";
 let datasets = [], selectedJob = null, previewed = null;
+let previousList, previousDetail, revision = 0;
 const names = {aggregate: "Grouped sum", filter: "Filter records", profile: "Column profile"};
 async function api(path, options) {
   const response = await fetch("/api/" + path, options);
@@ -67,7 +68,7 @@ async function details(job) {
   byId("detail-panel").hidden = false;
   const metrics = el("div"); metrics.className = "metrics";
   for (const [label, number] of [["Rows processed", job.processed], [job.spec.task === "filter" ? "Rows excluded" : "Rows skipped", job.skipped],
-    ["Rows included", job.processed - job.skipped],
+    ["Rows included", job.processed - job.skipped], ["Workers", job.workers ?? "—"],
     ["Elapsed", job.elapsed.toFixed(2) + " s"], ["Rows / sec", job.elapsed ? Math.round(job.processed / job.elapsed) : "—"]]) {
     const item = el("div", label); item.className = "metric";
     item.append(el("strong", number)); metrics.append(item);
@@ -104,19 +105,29 @@ async function details(job) {
   }
 }
 async function refresh() {
+  const version = ++revision;
   const jobs = await api("jobs");
+  if (version !== revision) return;
   selectedJob ??= jobs[0]?.id;
-  const list = jobs.map(job => {
-    const button = el("button"); button.className = "job";
-    button.setAttribute("aria-pressed", String(job.id === selectedJob));
-    const badge = el("span", job.status); badge.className = "status";
-    button.append(el("span", names[job.spec.task] + " · " + job.id.slice(0, 8)), badge);
-    button.onclick = () => { selectedJob = job.id; refresh().catch(e => notice(e.message)); };
-    return button;
-  });
-  byId("jobs").replaceChildren(...(list.length ? list : [el("p", "Your submitted jobs will appear here.")]));
+  const listKey = JSON.stringify([selectedJob, jobs.map(job => [job.id, job.status])]);
+  if (previousList !== listKey) {
+    previousList = listKey;
+    const list = jobs.map(job => {
+      const button = el("button"); button.className = "job";
+      button.setAttribute("aria-pressed", String(job.id === selectedJob));
+      const badge = el("span", job.status); badge.className = "status";
+      button.append(el("span", names[job.spec.task] + " · " + job.dataset_name + " · " + job.id.slice(0, 8)), badge);
+      button.onclick = () => { selectedJob = job.id; refresh().catch(e => notice(e.message)); };
+      return button;
+    });
+    byId("jobs").replaceChildren(...(list.length ? list : [el("p", "Your submitted jobs will appear here.")]));
+  }
   const job = jobs.find(j => j.id === selectedJob);
-  if (job) await details(job);
+  const detailKey = JSON.stringify(job);
+  if (job && previousDetail !== detailKey) {
+    await details(job);
+    if (version === revision) previousDetail = detailKey;
+  }
 }
 async function poll() {
   try { await refresh(); } catch (error) { notice(error.message); }

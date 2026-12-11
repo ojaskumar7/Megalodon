@@ -12,8 +12,10 @@ class CSVError(ValueError):
 
 def records(source, stop=None):
     """Read whole logical records while keeping even malformed records bounded."""
+    first_line = source.tell() == 0
+
     def lines():
-        nonlocal remaining
+        nonlocal remaining, first_line
         while True:
             data = source.readline(remaining + 1)
             if not data:
@@ -21,6 +23,9 @@ def records(source, stop=None):
             if len(data) > remaining:
                 raise CSVError(f"CSV record exceeds {MAX_RECORD_BYTES} bytes")
             remaining -= len(data)
+            if first_line:
+                data = data.removeprefix(b"\xef\xbb\xbf")
+                first_line = False
             yield data.decode("utf-8")
 
     remaining = MAX_RECORD_BYTES
@@ -39,9 +44,11 @@ def records(source, stop=None):
 def header(path: Path):
     with path.open("rb") as source:
         columns = next(records(source), [])
-    if columns:
-        columns[0] = columns[0].removeprefix("\ufeff")
-    if not columns or any(not name.strip() for name in columns) or len(columns) != len(set(columns)):
+    if (
+        not columns
+        or any(not name.strip() for name in columns)
+        or len(columns) != len(set(columns))
+    ):
         raise CSVError("Supply a CSV with unique, nonempty column headers")
     return columns
 

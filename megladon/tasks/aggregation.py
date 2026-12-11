@@ -35,7 +35,9 @@ def merge_totals(sorted_rows, writer):
 
 def merge_parts(parts, output):
     with ExitStack() as stack:
-        readers = [csv.reader(stack.enter_context(p.open(newline="", encoding="utf-8"))) for p in parts]
+        readers = [
+            csv.reader(stack.enter_context(p.open(newline="", encoding="utf-8"))) for p in parts
+        ]
         merge_totals(merge(*readers, key=itemgetter(0)), csv.writer(output))
 
 
@@ -47,7 +49,7 @@ def reduce_runs(parts, work, settings):
     while len(parts) > MERGE_WIDTH:
         merged = []
         for offset in range(0, len(parts), MERGE_WIDTH):
-            batch = parts[offset:offset + MERGE_WIDTH]
+            batch = parts[offset : offset + MERGE_WIDTH]
             destination = work / f"merge-{generation}-{offset}.csv"
             with text_output(destination, settings) as output:
                 merge_parts(batch, output)

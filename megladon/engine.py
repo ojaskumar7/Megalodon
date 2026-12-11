@@ -1,9 +1,9 @@
 from contextlib import ExitStack
 
-from .workers import Worker
 from .csvio import chunks, records
 from .storage import text_output
 from .tasks import TASKS
+from .workers import Worker
 
 
 def run_chunk(path, bounds, columns, spec, destination, settings):

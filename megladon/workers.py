@@ -1,6 +1,6 @@
+import logging
 from concurrent.futures import ProcessPoolExecutor
 from concurrent.futures.process import BrokenProcessPool
-import logging
 from multiprocessing import get_context
 
 log = logging.getLogger(__name__)

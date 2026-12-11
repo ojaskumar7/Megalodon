@@ -26,8 +26,15 @@ class BoundedProcessing(unittest.TestCase):
             work = root / "scratch"
             work.mkdir()
             with patch("megladon.engine.chunks", partial(chunks, chunk_bytes=1024)):
-                execute(source, ["group", "value"], {"task": "aggregate", "group": "group", "value": "value"},
-                        work, root / "output.csv", settings, lambda *_: None)
+                execute(
+                    source,
+                    ["group", "value"],
+                    {"task": "aggregate", "group": "group", "value": "value"},
+                    work,
+                    root / "output.csv",
+                    settings,
+                    lambda *_: None,
+                )
             with sqlite3.connect(":memory:") as db:
                 db.execute("CREATE TABLE records(g TEXT, v INTEGER)")
                 db.executemany("INSERT INTO records VALUES(?,?)", rows)
@@ -45,3 +52,26 @@ class BoundedProcessing(unittest.TestCase):
                 self.assertEqual(response.status_code, 507)
                 self.assertEqual(client.get("/api/datasets").json(), [])
                 self.assertEqual(list((Path(directory) / "datasets").iterdir()), [])
+
+    def test_full_output_budget_preserves_input(self):
+        from tests.test_api import submit, upload, wait
+
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            settings = Settings(root, disk_budget_bytes=2_050_000, free_reserve_bytes=0)
+            with TestClient(create_app(settings)) as client:
+                data = upload(client, "x\n" + "keep\n" * 150_000)
+                job_id = submit(
+                    client,
+                    data,
+                    {
+                        "task": "filter",
+                        "conditions": [{"column": "x", "op": "eq", "value": "keep"}],
+                    },
+                )
+                job = wait(client, job_id)
+                self.assertEqual(job["status"], "failed")
+                self.assertIn("budget", job["error"])
+                self.assertTrue((root / "datasets" / (data["id"] + ".csv")).exists())
+                self.assertEqual(list((root / "results").iterdir()), [])
+                self.assertEqual(list((root / "scratch").iterdir()), [])
