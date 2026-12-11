@@ -20,7 +20,7 @@ class Service:
         self.root = settings.storage_directory
         for directory in ("datasets", "results", "scratch"):
             (self.root / directory).mkdir(parents=True, exist_ok=True)
-        self.catalog = Catalog(self.root)
+        self.catalog = Catalog(settings)
         self.session = uuid4().hex
         self.lock = threading.RLock()
         self.wake = threading.Event()

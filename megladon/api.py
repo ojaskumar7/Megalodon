@@ -7,10 +7,12 @@ from uuid import uuid4
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.concurrency import run_in_threadpool
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from .config import Settings
 from .service import Service
+from .storage import StorageFull, binary_output
 
 STATIC = Path(__file__).with_name("static")
 
@@ -40,6 +42,10 @@ def create_app(settings=None):
     async def invalid(request, exc):
         return JSONResponse({"detail": str(exc)}, status_code=422)
 
+    @app.exception_handler(StorageFull)
+    async def storage_full(request, exc):
+        return JSONResponse({"detail": str(exc)}, status_code=507)
+
     @app.exception_handler(KeyError)
     async def missing(request, exc):
         return JSONResponse({"detail": exc.args[0]}, status_code=404)
@@ -53,11 +59,11 @@ def create_app(settings=None):
         path = service.path("datasets", identifier)
         session = service.session
         try:
-            with path.open("xb") as stream:
+            with binary_output(path, service.settings) as stream:
                 async for block in request.stream():
                     if stream.tell() + len(block) > service.settings.max_upload_bytes:
                         raise HTTPException(413, "Upload exceeds the configured limit")
-                    stream.write(block)
+                    await run_in_threadpool(stream.write, block)
             return service.register(identifier, name, path, session)
         except BaseException:
             path.unlink(missing_ok=True)
