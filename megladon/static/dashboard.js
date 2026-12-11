@@ -1,17 +1,7 @@
-const byId = id => document.getElementById(id);
-const el = (tag, text) => Object.assign(document.createElement(tag), {textContent: text ?? ""});
-const select = values => {
-  const field = el("select");
-  values.forEach(v => field.add(new Option(v, v)));
-  return field;
-};
-const labeled = (name, field) => {
-  const label = el("label", name);
-  label.append(field);
-  return label;
-};
+import {byId, el} from "./dom.js";
+import {renderTask, specification} from "./task-form.js";
 let datasets = [], selectedJob = null, previewed = null;
-const names = {aggregate: "Grouped sum"};
+const names = {aggregate: "Grouped sum", filter: "Filter records", profile: "Column profile"};
 async function api(path, options) {
   const response = await fetch("/api/" + path, options);
   const data = await response.json();
@@ -21,10 +11,7 @@ async function api(path, options) {
 function notice(message) { byId("notice").textContent = message; }
 function options() {
   const columns = datasets.find(d => d.id === byId("dataset").value)?.columns || [];
-  const group = select(columns), value = select(columns);
-  group.id = "group"; value.id = "value";
-  if (columns.length > 1) value.selectedIndex = 1;
-  byId("options").replaceChildren(labeled("Group column", group), labeled("Sum column", value));
+  renderTask(columns);
   byId("delete-dataset").disabled = !columns.length;
   byId("submit-job").disabled = !columns.length;
 }
@@ -68,7 +55,7 @@ byId("upload-form").onsubmit = async event => {
 byId("job-form").onsubmit = async event => {
   event.preventDefault();
   try {
-    const spec = {task: "aggregate", group: byId("group").value, value: byId("value").value};
+    const spec = specification();
     const job = await api("jobs", {method: "POST", headers: {"Content-Type": "application/json"},
       body: JSON.stringify({dataset_id: byId("dataset").value, spec})});
     selectedJob = job.id;
@@ -79,7 +66,8 @@ byId("job-form").onsubmit = async event => {
 async function details(job) {
   byId("detail-panel").hidden = false;
   const metrics = el("div"); metrics.className = "metrics";
-  for (const [label, number] of [["Rows processed", job.processed], ["Rows skipped", job.skipped],
+  for (const [label, number] of [["Rows processed", job.processed], [job.spec.task === "filter" ? "Rows excluded" : "Rows skipped", job.skipped],
+    ["Rows included", job.processed - job.skipped],
     ["Elapsed", job.elapsed.toFixed(2) + " s"], ["Rows / sec", job.elapsed ? Math.round(job.processed / job.elapsed) : "—"]]) {
     const item = el("div", label); item.className = "metric";
     item.append(el("strong", number)); metrics.append(item);
