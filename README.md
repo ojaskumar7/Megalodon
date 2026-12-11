@@ -1,24 +1,30 @@
 # Megladon
 
-Megladon runs CSV processing jobs through a dashboard and REST API. Upload a dataset, choose grouped aggregation, filtering, or profiling, and preview or download the resulting CSV.
+Megladon runs parallel batch jobs on CSV data through a dashboard and REST API. Upload a file once and reuse it across jobs. With a trip export, for example, you can total fares by pickup area, extract trips that meet several conditions, or check how many fare values are missing before using the totals in a report.
 
-## Run with Docker
+## Quick start
 
-From the repository root, start the dashboard, API, and processing workers with Docker Compose:
+With Docker and Docker Compose installed, run this from the repository root:
 
 ```bash
 docker compose up --build -d
 ```
 
-Open `http://127.0.0.1:8000`. Use `docker compose logs -f app` to follow the service and `docker compose down` to stop it. Compose keeps the catalog and saved files in the `runtime` named volume across container recreation. Temporary files follow the usual session cleanup rules.
+Open the dashboard at `http://127.0.0.1:8000`. Upload a UTF-8 CSV with unique, nonempty column headers, select a task, and choose **Queue job**.
 
-Compose mounts `megladon.toml` read-only. After editing the file on the host, run `docker compose up -d --force-recreate` to apply it. If you change `storage_directory`, update the volume target in `compose.yaml` to match the new container path.
+| Task | Example | Output |
+|---|---|---|
+| Grouped sum | Sum `fare` by `area` | A CSV with one total per group that has a valid amount. Job metrics report how many rows were skipped. |
+| Filter records | Keep trips where `area = Loop` and `fare > 10` | Matching rows with their original columns and order. |
+| Column profile | Mark `fare` as an expected numeric column | Blank counts for every column, plus valid and invalid counts, minimum, maximum, and average for numeric columns. |
 
-Megladon checks the free space reported by the volume's filesystem. On Docker Desktop, that figure comes from Docker's Linux VM.
+Select a job in the dashboard to inspect its progress and metrics, preview the first 100 result rows, or download the full CSV. **End session** releases temporary files after jobs using them finish. Saved files can be deleted individually.
 
-## Run locally
+Follow service logs with `docker compose logs -f app` and stop the service with `docker compose down`. The `runtime` named volume preserves the catalog and saved files across container recreation.
 
-From the repository root, on Linux, WSL, or macOS with Python 3.11 or newer:
+### Run with Python
+
+On Linux, WSL, or macOS with Python 3.11 or newer, start the same application from the repository root:
 
 ```bash
 python3 -m venv .venv
@@ -27,44 +33,91 @@ python -m pip install -r requirements.txt
 python -m uvicorn megladon.api:app --host 127.0.0.1 --port 8000
 ```
 
-Open the dashboard at `http://127.0.0.1:8000`. Interactive API documentation is available at `/docs`.
+## Try a job through the API
 
-## Submit a job
+This four-row example sums fares by area. Run the commands in a second terminal while the service is running. The upload endpoint accepts raw CSV bytes and returns the dataset's `id`.
 
-Upload a UTF-8 CSV with unique, nonempty column headers. Choose the dataset and a task, then select **Queue job**.
+```bash
+curl -fsS 'http://127.0.0.1:8000/api/datasets?name=trips.csv' \
+  -H 'Content-Type: text/csv' --data-binary @- <<'CSV'
+area,fare
+Loop,12.50
+North,4.50
+Loop,7.50
+North,unknown
+CSV
+```
 
-| Task | How it works |
+Replace `DATASET_ID` with the returned `id`. Submission returns HTTP 202 with a new job `id`.
+
+```bash
+curl -fsS http://127.0.0.1:8000/api/jobs \
+  -H 'Content-Type: application/json' \
+  -d '{"dataset_id":"DATASET_ID","spec":{"task":"aggregate","group":"area","value":"fare"}}'
+```
+
+Set `job_id` to that job ID and check its status:
+
+```bash
+job_id=JOB_ID
+curl -fsS "http://127.0.0.1:8000/api/jobs/${job_id}"
+```
+
+Once `status` is `completed`, the job reports `processed: 4` and `skipped: 1`. Download the result:
+
+```bash
+curl -fsS "http://127.0.0.1:8000/api/jobs/${job_id}/result"
+```
+
+```csv
+area,sum
+Loop,20.00
+North,4.50
+```
+
+### API reference
+
+| Operation | Endpoint |
 |---|---|
-| Grouped sum | Choose a group column and an amount column. The job sums valid amounts per group and counts skipped rows. |
-| Filter records | Add text or numeric conditions. The result contains rows matching every condition, in their original order. |
-| Column profile | Mark the expected numeric columns. Inspect blanks across all columns and numeric validity, ranges, and averages for marked columns. |
+| Upload or list datasets | `POST /api/datasets?name=trips.csv` · `GET /api/datasets` |
+| Submit or list jobs | `POST /api/jobs` · `GET /api/jobs` |
+| Read job status, metrics, or failure reason | `GET /api/jobs/{identifier}` |
+| Preview or download a result | `GET /api/jobs/{identifier}/preview` · `GET /api/jobs/{identifier}/result` |
+| Delete a dataset or result file | `DELETE /api/datasets/{identifier}` · `DELETE /api/jobs/{identifier}/result` |
+| End the current session | `POST /api/session/end` |
 
-Select a job in the history to inspect its metrics, preview up to 100 rows, and download the full CSV. **End session** releases temporary files once queued and running jobs finish using them. Saved files can be deleted individually.
+Use a dataset ID for dataset routes and a job ID for job routes. The running service exposes interactive API documentation at `/docs`.
 
-The upload API accepts raw CSV bytes. For example:
+## How processing works
 
-```bash
-curl --data-binary @trips.csv -H 'Content-Type: text/csv' \
-  'http://127.0.0.1:8000/api/datasets?name=trips.csv'
-```
+FastAPI records the job in SQLite and returns its ID. A scheduler picks the oldest queued job and divides the CSV into chunks at complete record boundaries, so a newline inside a quoted field stays with its record. Worker processes handle chunks in parallel. If a worker crashes, the engine retries its chunk once. Each attempt writes a separate file, and only a successful attempt contributes to the final result. The architecture guide traces a grouped sum through the code and describes restart recovery. [Architecture and repository map](docs/architecture.md)
 
-Use the returned dataset ID and column names when submitting a task:
+## Measured performance
 
-```bash
-curl -H 'Content-Type: application/json' \
-  -d '{"dataset_id":"DATASET_ID","spec":{"task":"aggregate","group":"area","value":"fare"}}' \
-  http://127.0.0.1:8000/api/jobs
-```
+On a synthetic CSV with 6 million rows and 77 groups, median aggregation time fell from **12.709 seconds with one worker to 5.198 seconds with four** (2.44×). Each timing covers the engine from chunk scanning through output close. All nine runs matched independently calculated SQLite totals. The benchmark report includes hardware, run-to-run variation, memory measurements, and reproduction commands. [Benchmark report](benchmarks/benchmark.md)
 
 ## Configuration
 
-Edit `megladon.toml` and restart the service to apply changes. It controls the worker count, storage directory, upload ceiling, file retention threshold, total disk budget, and free-space reserve. Size settings use bytes. The default storage directory is `runtime/`.
+Edit `megladon.toml` and restart the service to apply changes. Size settings use bytes.
 
-## Development
+| Setting | Default | Purpose |
+|---|---:|---|
+| `workers` | 4 | Worker processes available to the active job |
+| `storage_directory` | `runtime` | Location of the job catalog, datasets, scratch files, and results |
+| `max_upload_bytes` | 5 GB | Maximum size of one uploaded CSV |
+| `persistent_file_bytes` | 500 MB | Files up to this size stay available across sessions |
+| `disk_budget_bytes` | 20 GB | Combined storage budget for Megladon |
+| `free_reserve_bytes` | 10 GB | Free space to preserve on the storage filesystem |
+
+Compose mounts the configuration read-only. After editing it on the host, run `docker compose up -d --force-recreate`. If you change `storage_directory`, update the volume target in `compose.yaml` to match. On Docker Desktop, the free-space check uses the filesystem in Docker's Linux VM.
+
+## Testing
+
+In the activated Python environment, install the test dependencies and run the suite:
 
 ```bash
 python -m pip install -r requirements-dev.txt
 python -m unittest discover -v
 ```
 
-The processing algorithms, scheduler, storage management, API, and dashboard are described in the [implementation notes](docs/architecture.md). The [benchmark guide](benchmarks/benchmark.md) includes reproduction commands and measured results.
+To see retry behavior in isolation, run `python -m unittest -v tests.test_lifecycle.Recovery.test_worker_crash_and_retry`. The test terminates a worker after it writes partial output, verifies the recovered total, and exercises the failure path when both attempts crash.
