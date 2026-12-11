@@ -1,0 +1,35 @@
+* { box-sizing: border-box }
+:root { font: 15px/1.5 "Inter", system-ui, sans-serif; color: #18292d; background: #f4f6f4 }
+body { margin: 0 }
+header, .title, .job, .metrics { display: flex; align-items: center; justify-content: space-between; gap: 1rem }
+header { border-bottom: 1px solid #bbc8c6; padding: 1rem max(5vw, 1rem); background: #172f34; color: #dce8e5 }
+.brand { font-size: 1.35rem; font-weight: 730; letter-spacing: -.05em; display: flex; align-items: center; gap: .65rem; color: white }
+.mark { display: inline-block; width: 23px; height: 23px; background: #abd9b8; clip-path: polygon(0 100%, 0 50%, 35% 0, 44% 56%, 76% 0, 100% 100%) }
+main { max-width: 1440px; margin: auto; padding: 2rem max(5vw, 1rem) }
+h1 { font-size: clamp(2.4rem, 6vw, 4rem); letter-spacing: -.065em; margin: 0 }
+h2 { margin: 0 0 1rem; font-size: 1.15rem; letter-spacing: -.035em }
+.title { margin-bottom: 1.5rem }
+.layout { display: grid; grid-template-columns: minmax(235px, 300px) minmax(0, 1fr); gap: 1rem }
+section { background: white; border: 1px solid #cdd6d4; border-radius: 8px; padding: 1.3rem; margin-bottom: 1rem }
+form, #options { display: grid; gap: .5rem }
+label { font-size: .87rem; font-weight: 620 }
+input, select, button { font: inherit; max-width: 100%; min-width: 0 }
+input, select { padding: .48rem; border: 1px solid #aab9b5; border-radius: 4px; background: #fff; color: inherit; width: 100% }
+button, .download { padding: .55rem .85rem; border: 0; border-radius: 4px; background: #21534c; color: white; cursor: pointer; font-weight: 600 }
+button:disabled { opacity: .5; cursor: default }
+button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid #e38c44; outline-offset: 2px }
+form button { margin-top: .4rem }
+a { color: #21534c }
+.job { text-align: left; background: transparent; color: inherit; width: 100%; border-top: 1px solid #d8dedc; border-radius: 0; padding: .85rem .4rem }
+.job:hover, .job[aria-pressed=true] { background: #edf4f0 }
+.status { border-radius: 1rem; background: #e2ece7; padding: .1rem .75rem; font-size: .82rem }
+.metrics { flex-wrap: wrap; justify-content: flex-start; margin-bottom: 1rem }
+.metric { display: grid; color: #485955; min-width: 110px }
+.metric strong { font: 600 1.4rem/1.5 ui-monospace, monospace; color: #18292d }
+#preview { overflow-x: auto; margin-top: 1.5rem }
+table { width: 100%; border-collapse: collapse; font-size: .9rem }
+th, td { text-align: left; border-bottom: 1px solid #d7dfdb; padding: .4rem .65rem; overflow-wrap: anywhere }
+th { background: #f2f5f2 }
+#notice { position: sticky; bottom: 1rem; background: #213c40; color: white; border-radius: 6px; padding: .65rem 1rem }
+#notice:empty { display: none }
+@media (max-width: 720px) { .layout { grid-template-columns: 1fr } header > span { font-size: .8rem } }

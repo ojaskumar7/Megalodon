@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Megladon · Jobs</title>
+  <link rel="stylesheet" href="/style.css"><script src="/dashboard.js" type="module"></script>
+</head>
+<body>
+<header><div class="brand"><span class="mark" aria-hidden="true"></span>Megladon</div><span>Processing workspace</span></header>
+<main>
+  <div class="title"><h1>Jobs</h1><a href="/docs">API reference ↗</a></div>
+  <div class="layout">
+    <aside>
+      <section><h2>Datasets</h2><form id="upload-form">
+        <label for="file">Upload a CSV</label><input type="file" id="file" accept=".csv,text/csv" required>
+        <button>Upload file</button>
+      </form></section>
+      <section><h2>New job</h2><form id="job-form">
+        <label for="dataset">Dataset</label><select id="dataset" required></select>
+        <label for="task">Task</label><select id="task"><option value="aggregate">Grouped sum</option></select>
+        <div id="options"></div><button id="submit-job">Queue job</button>
+      </form></section>
+    </aside>
+    <div class="content">
+      <section><h2>Job history</h2><div id="jobs"></div></section>
+      <section id="detail-panel" hidden><h2>Job details</h2><div id="details"></div><div id="preview"></div></section>
+    </div>
+  </div>
+  <p id="notice" role="status" aria-live="polite"></p>
+</main>
+</body></html>

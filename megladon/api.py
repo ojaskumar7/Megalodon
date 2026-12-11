@@ -1,0 +1,108 @@
+import csv
+from contextlib import asynccontextmanager
+from itertools import islice
+from pathlib import Path
+from uuid import uuid4
+
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+from starlette.middleware.trustedhost import TrustedHostMiddleware
+
+from .config import Settings
+from .service import Service
+
+STATIC = Path(__file__).with_name("static")
+
+
+def create_app(settings=None):
+    @asynccontextmanager
+    async def lifespan(app):
+        service = Service(settings or Settings.load())
+        app.state.service = service
+        service.start()
+        try:
+            yield
+        finally:
+            service.close()
+
+    app = FastAPI(title="Megladon", lifespan=lifespan)
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1", "[::1]", "testserver"])
+
+    @app.middleware("http")
+    async def local_requests(request, call_next):
+        origin = request.headers.get("origin")
+        if origin and origin != str(request.base_url).rstrip("/"):
+            return JSONResponse({"detail": "Cross-origin access denied"}, status_code=403)
+        return await call_next(request)
+
+    @app.exception_handler(ValueError)
+    async def invalid(request, exc):
+        return JSONResponse({"detail": str(exc)}, status_code=422)
+
+    @app.exception_handler(KeyError)
+    async def missing(request, exc):
+        return JSONResponse({"detail": exc.args[0]}, status_code=404)
+
+    @app.post("/api/datasets", status_code=201)
+    async def upload(request: Request, name: str):
+        service = request.app.state.service
+        identifier = uuid4().hex
+        if not name.strip() or len(name) > 255:
+            raise ValueError("Supply a filename of 1 to 255 characters")
+        path = service.path("datasets", identifier)
+        session = service.session
+        try:
+            with path.open("xb") as stream:
+                async for block in request.stream():
+                    if stream.tell() + len(block) > service.settings.max_upload_bytes:
+                        raise HTTPException(413, "Upload exceeds the configured limit")
+                    stream.write(block)
+            return service.register(identifier, name, path, session)
+        except BaseException:
+            path.unlink(missing_ok=True)
+            raise
+
+    @app.get("/api/datasets")
+    def datasets(request: Request):
+        return request.app.state.service.catalog.rows("SELECT * FROM datasets WHERE available=1 ORDER BY rowid DESC")
+
+    @app.post("/api/jobs", status_code=202)
+    def submit(request: Request, body: dict):
+        dataset_id = body.get("dataset_id")
+        spec = body.get("spec")
+        if not isinstance(dataset_id, str) or not isinstance(spec, dict):
+            raise ValueError("Supply a dataset_id and a task specification")
+        return request.app.state.service.submit(dataset_id, spec)
+
+    @app.get("/api/jobs")
+    def jobs(request: Request):
+        return request.app.state.service.catalog.rows("SELECT * FROM jobs ORDER BY rowid DESC")
+
+    @app.get("/api/jobs/{identifier}")
+    def status(request: Request, identifier: str):
+        return request.app.state.service.job(identifier)
+
+    def result_path(service, identifier):
+        job = service.job(identifier)
+        if not job["available"]:
+            raise HTTPException(409, "Result unavailable")
+        return service.path("results", job["id"])
+
+    @app.get("/api/jobs/{identifier}/preview")
+    def preview(request: Request, identifier: str):
+        path = result_path(request.app.state.service, identifier)
+        with path.open(newline="", encoding="utf-8") as source:
+            reader = csv.reader(source)
+            return {"columns": next(reader), "rows": list(islice(reader, 100))}
+
+    @app.get("/api/jobs/{identifier}/result")
+    def result(request: Request, identifier: str):
+        path = result_path(request.app.state.service, identifier)
+        return FileResponse(path, filename=f"result-{identifier}.csv", media_type="text/csv")
+
+    app.mount("/", StaticFiles(directory=STATIC, html=True), name="dashboard")
+    return app
+
+
+app = create_app()

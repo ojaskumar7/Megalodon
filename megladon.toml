@@ -1,0 +1,6 @@
+workers = 4
+storage_directory = "runtime"
+max_upload_bytes = 5000000000
+persistent_file_bytes = 500000000
+disk_budget_bytes = 20000000000
+free_reserve_bytes = 10000000000
