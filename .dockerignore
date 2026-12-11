@@ -1,0 +1,7 @@
+**
+!requirements.txt
+!megladon.toml
+!megladon/
+!megladon/**
+**/__pycache__
+**/*.pyc

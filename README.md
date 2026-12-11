@@ -2,6 +2,20 @@
 
 Megladon runs CSV processing jobs through a dashboard and REST API. Upload a dataset, choose grouped aggregation, filtering, or profiling, and preview or download the resulting CSV.
 
+## Run with Docker
+
+From the repository root, start the dashboard, API, and processing workers with Docker Compose:
+
+```bash
+docker compose up --build -d
+```
+
+Open `http://127.0.0.1:8000`. Use `docker compose logs -f app` to follow the service and `docker compose down` to stop it. Compose keeps the catalog and saved files in the `runtime` named volume across container recreation. Temporary files follow the usual session cleanup rules.
+
+Compose mounts `megladon.toml` read-only. After editing the file on the host, run `docker compose up -d --force-recreate` to apply it. If you change `storage_directory`, update the volume target in `compose.yaml` to match the new container path.
+
+Megladon checks the free space reported by the volume's filesystem. On Docker Desktop, that figure comes from Docker's Linux VM.
+
 ## Run locally
 
 From the repository root, on Linux, WSL, or macOS with Python 3.11 or newer:

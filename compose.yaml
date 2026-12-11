@@ -1,0 +1,12 @@
+services:
+  app:
+    build: .
+    init: true
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - runtime:/app/runtime
+      - ./megladon.toml:/app/megladon.toml:ro
+
+volumes:
+  runtime:
