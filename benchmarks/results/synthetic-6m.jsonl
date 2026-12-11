@@ -1,0 +1,10 @@
+{"input": "megladon-6m.csv", "bytes": 259830414, "sha256": "ad1884019a4edc0778ab3d9c2686ee8cdb76ea781964c2832e3a671637b3a03f", "python": "3.12.3", "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39", "reference": "SQLite integer cents"}
+{"cycle": 1, "workers": 1, "rows": 6000000, "skipped": 59406, "seconds": 12.709, "rows_per_second": 472118, "peak_coordinator_rss_kib": 25988, "peak_tree_rss_kib": 61828}
+{"cycle": 1, "workers": 2, "rows": 6000000, "skipped": 59406, "seconds": 6.658, "rows_per_second": 901210, "peak_coordinator_rss_kib": 26244, "peak_tree_rss_kib": 85124}
+{"cycle": 1, "workers": 4, "rows": 6000000, "skipped": 59406, "seconds": 5.196, "rows_per_second": 1154694, "peak_coordinator_rss_kib": 26372, "peak_tree_rss_kib": 131972}
+{"cycle": 2, "workers": 1, "rows": 6000000, "skipped": 59406, "seconds": 12.62, "rows_per_second": 475441, "peak_coordinator_rss_kib": 26372, "peak_tree_rss_kib": 62212}
+{"cycle": 2, "workers": 2, "rows": 6000000, "skipped": 59406, "seconds": 6.557, "rows_per_second": 915069, "peak_coordinator_rss_kib": 26372, "peak_tree_rss_kib": 85252}
+{"cycle": 2, "workers": 4, "rows": 6000000, "skipped": 59406, "seconds": 5.205, "rows_per_second": 1152736, "peak_coordinator_rss_kib": 26372, "peak_tree_rss_kib": 131716}
+{"cycle": 3, "workers": 1, "rows": 6000000, "skipped": 59406, "seconds": 12.734, "rows_per_second": 471192, "peak_coordinator_rss_kib": 26372, "peak_tree_rss_kib": 62212}
+{"cycle": 3, "workers": 2, "rows": 6000000, "skipped": 59406, "seconds": 6.651, "rows_per_second": 902114, "peak_coordinator_rss_kib": 26372, "peak_tree_rss_kib": 85380}
+{"cycle": 3, "workers": 4, "rows": 6000000, "skipped": 59406, "seconds": 5.198, "rows_per_second": 1154214, "peak_coordinator_rss_kib": 26372, "peak_tree_rss_kib": 131588}

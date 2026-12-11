@@ -1,6 +1,6 @@
 # Megladon implementation plan
 
-**Status — proposed for review, before implementation.**
+**Status — laptop implementation delivered.** Phase checks and the synthetic benchmark are recorded in the [benchmark guide](benchmarks/benchmark.md). The Chicago dataset run and memory-limited 5 GB measurement remain open.
 
 Megladon will let one user process CSV files larger than available memory on a laptop. The user uploads a file once, selects a built-in task, and gets a downloadable result with metrics. The processing algorithms and worker lifecycle are part of the project. The Chicago taxi dataset provides a repeatable benchmark. Users can bring CSVs from any field.
 
